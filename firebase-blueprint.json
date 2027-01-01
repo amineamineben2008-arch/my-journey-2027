@@ -1,0 +1,187 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "User interface preferences for language, theme, and active starting date.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "language": { "type": "string", "enum": ["ar", "en"] },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "weekStartDay": { "type": "number" },
+        "handwrittenVerified": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "language", "theme", "updatedAt"]
+    },
+    "RoutineVersion": {
+      "title": "RoutineVersion",
+      "description": "A versioned snapshot of the master weekly schedule template with effective date.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "versionId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "maxLength": 160 },
+        "effectiveFrom": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "items": { "type": "array", "description": "Recurring weekly template items (max 250)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "versionId", "effectiveFrom", "items", "createdAt", "updatedAt"]
+    },
+    "DayRecord": {
+      "title": "DayRecord",
+      "description": "Daily completion tracking, occurrence overrides, skipped exceptions, custom tasks, and habit checkoffs.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dateKey": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "completedIds": { "type": "array", "description": "Completed task IDs (max 250)." },
+        "skippedIds": { "type": "array", "description": "Skipped template task IDs for this date (max 150)." },
+        "overrides": { "type": "array", "description": "Per-occurrence edits for this date (max 100)." },
+        "customTasks": { "type": "array", "description": "Custom tasks created for this date (max 100)." },
+        "completedHabitIds": { "type": "array", "description": "Completed habit IDs for this date (max 100)." },
+        "deletedHistory": { "type": "array", "description": "Archived completed tasks preserved after deletion (max 100)." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "dateKey", "completedIds", "skippedIds", "overrides", "customTasks", "completedHabitIds", "deletedHistory", "updatedAt"]
+    },
+    "DailyReflection": {
+      "title": "DailyReflection",
+      "description": "Structured 7-question daily reflection journal entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dateKey": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "difficulties": { "type": "string", "maxLength": 5000 },
+        "reasons": { "type": "string", "maxLength": 5000 },
+        "response": { "type": "string", "maxLength": 5000 },
+        "doBetter": { "type": "string", "maxLength": 5000 },
+        "learned": { "type": "string", "maxLength": 5000 },
+        "achievements": { "type": "string", "maxLength": 5000 },
+        "gratitude": { "type": "string", "maxLength": 5000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "dateKey", "difficulties", "reasons", "response", "doBetter", "learned", "achievements", "gratitude", "updatedAt"]
+    },
+    "WeeklyReview": {
+      "title": "WeeklyReview",
+      "description": "Structured weekly reflection and next-week priorities.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "weekKey": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-W\\d{2}$" },
+        "biggestDifficulties": { "type": "string", "maxLength": 5000 },
+        "reasons": { "type": "string", "maxLength": 5000 },
+        "handled": { "type": "string", "maxLength": 5000 },
+        "biggestAchievements": { "type": "string", "maxLength": 5000 },
+        "mistakes": { "type": "string", "maxLength": 5000 },
+        "lessonsLearned": { "type": "string", "maxLength": 5000 },
+        "improvements": { "type": "string", "maxLength": 5000 },
+        "nextWeekPriorities": { "type": "string", "maxLength": 5000 },
+        "notes": { "type": "string", "maxLength": 8000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "weekKey", "biggestDifficulties", "reasons", "handled", "biggestAchievements", "mistakes", "lessonsLearned", "improvements", "nextWeekPriorities", "notes", "updatedAt"]
+    },
+    "TomorrowPlan": {
+      "title": "TomorrowPlan",
+      "description": "Planned tasks and notes prepared in advance for a target date.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dateKey": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "tasks": { "type": "array", "description": "Planned tasks for this date (max 100)." },
+        "notes": { "type": "string", "maxLength": 5000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "dateKey", "tasks", "notes", "updatedAt"]
+    },
+    "Note": {
+      "title": "Note",
+      "description": "Personal notebook entry with title, body, category, and date.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "noteId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 240 },
+        "content": { "type": "string", "maxLength": 20000 },
+        "category": { "type": "string", "maxLength": 80 },
+        "pillar": { "type": "string", "enum": ["spiritual", "mental", "physical", "relationships", "general"] },
+        "dateKey": { "type": "string", "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "noteId", "title", "content", "category", "pillar", "dateKey", "createdAt", "updatedAt"]
+    },
+    "Habit": {
+      "title": "Habit",
+      "description": "Customizable daily habit linked to one of the four life pillars.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "habitId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "titleAr": { "type": "string", "maxLength": 160 },
+        "titleEn": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 600 },
+        "pillar": { "type": "string", "enum": ["spiritual", "mental", "physical", "relationships"] },
+        "targetPerWeek": { "type": "number" },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "habitId", "titleAr", "titleEn", "description", "pillar", "targetPerWeek", "archived", "createdAt", "updatedAt"]
+    },
+    "PillarNote": {
+      "title": "PillarNote",
+      "description": "Notes and long-term goals for each of the four life pillars.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pillarId": { "type": "string", "enum": ["spiritual", "mental", "physical", "relationships"] },
+        "notes": { "type": "string", "maxLength": 10000 },
+        "goals": { "type": "array", "description": "Long-term goals (max 50)." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "pillarId", "notes", "goals", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/prefs": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "User language, theme, and general settings."
+    },
+    "/users/{userId}/routineVersions/{versionId}": {
+      "schema": { "$ref": "#/entities/RoutineVersion" },
+      "description": "Versioned weekly routine templates supporting future edits and restoration."
+    },
+    "/users/{userId}/days/{dateKey}": {
+      "schema": { "$ref": "#/entities/DayRecord" },
+      "description": "Daily task completions, exceptions, overrides, custom tasks, and habit checkoffs."
+    },
+    "/users/{userId}/reflections/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyReflection" },
+      "description": "7-question daily reflection journal entries."
+    },
+    "/users/{userId}/weeklyReviews/{weekKey}": {
+      "schema": { "$ref": "#/entities/WeeklyReview" },
+      "description": "Weekly reviews and next-week priorities."
+    },
+    "/users/{userId}/tomorrowPlans/{dateKey}": {
+      "schema": { "$ref": "#/entities/TomorrowPlan" },
+      "description": "Advance task planning for upcoming dates."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/Note" },
+      "description": "Unlimited personal notes."
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/Habit" },
+      "description": "Habit tracker definitions."
+    },
+    "/users/{userId}/pillarNotes/{pillarId}": {
+      "schema": { "$ref": "#/entities/PillarNote" },
+      "description": "Notes and long-term goals per pillar."
+    }
+  }
+}

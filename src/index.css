@@ -1,0 +1,93 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans-ar: "IBM Plex Sans Arabic", "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-sans-en: "Plus Jakarta Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
+    --font-mono-num: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html[dir="rtl"] body {
+    font-family: var(--font-sans-ar);
+  }
+
+  html[dir="ltr"] body {
+    font-family: var(--font-sans-en);
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+
+  .font-numeric {
+    font-family: var(--font-mono-num);
+    font-variant-numeric: tabular-nums;
+  }
+
+  button, a, select, input, textarea {
+    outline-color: rgb(16 185 129 / 0.5);
+  }
+}
+
+/* Subtle custom scrollbars for dashboard tables & sidebar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(161 161 170 / 0.3);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(161 161 170 / 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Modern subtle architectural canvas background for <main> */
+.main-canvas-bg {
+  background-color: #f6f6f3;
+  background-image:
+    radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.06) 0px, transparent 48%),
+    radial-gradient(at 100% 10%, rgba(37, 99, 235, 0.045) 0px, transparent 45%),
+    radial-gradient(at 50% 100%, rgba(217, 119, 6, 0.04) 0px, transparent 50%),
+    radial-gradient(rgba(120, 113, 108, 0.14) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+}
+
+.dark .main-canvas-bg {
+  background-color: #09090b;
+  background-image:
+    radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.09) 0px, transparent 48%),
+    radial-gradient(at 100% 8%, rgba(37, 99, 235, 0.08) 0px, transparent 46%),
+    radial-gradient(at 55% 100%, rgba(217, 119, 6, 0.05) 0px, transparent 50%),
+    radial-gradient(rgba(161, 161, 170, 0.09) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+}
+
+.fade-in-view {
+  animation: fadeInView 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes fadeInView {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

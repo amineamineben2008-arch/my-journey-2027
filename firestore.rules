@@ -1,0 +1,393 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(key) {
+      return key is string && key.size() == 10 && key.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidWeekKey(key) {
+      return key is string && key.size() == 8 && key.matches('^\\d{4}-W\\d{2}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidOptionalStringArray(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 160));
+    }
+
+    function isValidPillar(val) {
+      return val in ['spiritual', 'mental', 'physical', 'relationships'];
+    }
+
+    function isValidNotePillar(val) {
+      return val in ['spiritual', 'mental', 'physical', 'relationships', 'general'];
+    }
+
+    // --- Validation Blueprints (called on BOTH create & update; never reference resource/existing) ---
+    function isValidSettings(data, userId) {
+      return data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.language in ['ar', 'en']
+        && data.theme in ['light', 'dark']
+        && (!('weekStartDay' in data) || (data.weekStartDay is int && data.weekStartDay >= 0 && data.weekStartDay <= 6))
+        && (!('handwrittenVerified' in data) || data.handwrittenVerified is bool)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoutineVersion(data, userId, versionId) {
+      return data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.versionId == versionId
+        && isValidId(data.versionId)
+        && isValidString(data.label, 160)
+        && isValidDateKey(data.effectiveFrom)
+        && data.items is list
+        && data.items.size() <= 250
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDayRecord(data, userId, dateKey) {
+      return data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.dateKey == dateKey
+        && isValidDateKey(data.dateKey)
+        && isValidOptionalStringArray(data.completedIds, 250)
+        && isValidOptionalStringArray(data.skippedIds, 150)
+        && data.overrides is list && data.overrides.size() <= 100
+        && data.customTasks is list && data.customTasks.size() <= 100
+        && isValidOptionalStringArray(data.completedHabitIds, 100)
+        && data.deletedHistory is list && data.deletedHistory.size() <= 100
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDailyReflection(data, userId, dateKey) {
+      return data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.dateKey == dateKey
+        && isValidDateKey(data.dateKey)
+        && isValidString(data.difficulties, 5000)
+        && isValidString(data.reasons, 5000)
+        && isValidString(data.response, 5000)
+        && isValidString(data.doBetter, 5000)
+        && isValidString(data.learned, 5000)
+        && isValidString(data.achievements, 5000)
+        && isValidString(data.gratitude, 5000)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWeeklyReview(data, userId, weekKey) {
+      return data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.weekKey == weekKey
+        && isValidWeekKey(data.weekKey)
+        && isValidString(data.biggestDifficulties, 5000)
+        && isValidString(data.reasons, 5000)
+        && isValidString(data.handled, 5000)
+        && isValidString(data.biggestAchievements, 5000)
+        && isValidString(data.mistakes, 5000)
+        && isValidString(data.lessonsLearned, 5000)
+        && isValidString(data.improvements, 5000)
+        && isValidString(data.nextWeekPriorities, 5000)
+        && isValidString(data.notes, 8000)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTomorrowPlan(data, userId, dateKey) {
+      return data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.dateKey == dateKey
+        && isValidDateKey(data.dateKey)
+        && data.tasks is list && data.tasks.size() <= 100
+        && isValidString(data.notes, 5000)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNote(data, userId, noteId) {
+      return data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.noteId == noteId
+        && isValidId(data.noteId)
+        && isValidString(data.title, 240)
+        && isValidString(data.content, 20000)
+        && isValidString(data.category, 80)
+        && isValidNotePillar(data.pillar)
+        && isValidDateKey(data.dateKey)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHabit(data, userId, habitId) {
+      return data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.habitId == habitId
+        && isValidId(data.habitId)
+        && isValidString(data.titleAr, 160)
+        && isValidString(data.titleEn, 160)
+        && isValidString(data.description, 600)
+        && isValidPillar(data.pillar)
+        && data.targetPerWeek is int && data.targetPerWeek >= 1 && data.targetPerWeek <= 7
+        && data.archived is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPillarNote(data, userId, pillarId) {
+      return data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.pillarId == pillarId
+        && isValidPillar(data.pillarId)
+        && isValidString(data.notes, 10000)
+        && data.goals is list && data.goals.size() <= 50
+        && data.updatedAt is timestamp;
+    }
+
+    // --- User Scoped Private Workspace ---
+    match /users/{userId} {
+      allow read, write: if false;
+
+      match /settings/prefs {
+        allow get: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow list: if false;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'language', 'theme', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'language', 'theme', 'weekStartDay', 'handwrittenVerified', 'updatedAt'])
+          && isValidSettings(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isOwner(userId)
+          && isValidSettings(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['language', 'theme', 'weekStartDay', 'handwrittenVerified', 'updatedAt']);
+        allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /routineVersions/{versionId} {
+        allow get: if isValidId(userId) && isValidId(versionId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(versionId)
+          && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'versionId', 'label', 'effectiveFrom', 'items', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'versionId', 'label', 'effectiveFrom', 'items', 'createdAt', 'updatedAt'])
+          && isValidRoutineVersion(incoming(), userId, versionId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(versionId)
+          && isOwner(userId)
+          && isValidRoutineVersion(incoming(), userId, versionId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().versionId == existing().versionId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['label', 'effectiveFrom', 'items', 'updatedAt']);
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(versionId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /days/{dateKey} {
+        allow get: if isValidId(userId) && isValidDateKey(dateKey) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'dateKey', 'completedIds', 'skippedIds', 'overrides', 'customTasks', 'completedHabitIds', 'deletedHistory', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'dateKey', 'completedIds', 'skippedIds', 'overrides', 'customTasks', 'completedHabitIds', 'deletedHistory', 'updatedAt'])
+          && isValidDayRecord(incoming(), userId, dateKey)
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isOwner(userId)
+          && isValidDayRecord(incoming(), userId, dateKey)
+          && incoming().ownerId == existing().ownerId
+          && incoming().dateKey == existing().dateKey
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['completedIds', 'skippedIds', 'overrides', 'customTasks', 'completedHabitIds', 'deletedHistory', 'updatedAt']);
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidDateKey(dateKey) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /reflections/{dateKey} {
+        allow get: if isValidId(userId) && isValidDateKey(dateKey) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'dateKey', 'difficulties', 'reasons', 'response', 'doBetter', 'learned', 'achievements', 'gratitude', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'dateKey', 'difficulties', 'reasons', 'response', 'doBetter', 'learned', 'achievements', 'gratitude', 'updatedAt'])
+          && isValidDailyReflection(incoming(), userId, dateKey)
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isOwner(userId)
+          && isValidDailyReflection(incoming(), userId, dateKey)
+          && incoming().ownerId == existing().ownerId
+          && incoming().dateKey == existing().dateKey
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['difficulties', 'reasons', 'response', 'doBetter', 'learned', 'achievements', 'gratitude', 'updatedAt']);
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidDateKey(dateKey) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /weeklyReviews/{weekKey} {
+        allow get: if isValidId(userId) && isValidWeekKey(weekKey) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidWeekKey(weekKey)
+          && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'weekKey', 'biggestDifficulties', 'reasons', 'handled', 'biggestAchievements', 'mistakes', 'lessonsLearned', 'improvements', 'nextWeekPriorities', 'notes', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'weekKey', 'biggestDifficulties', 'reasons', 'handled', 'biggestAchievements', 'mistakes', 'lessonsLearned', 'improvements', 'nextWeekPriorities', 'notes', 'updatedAt'])
+          && isValidWeeklyReview(incoming(), userId, weekKey)
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidWeekKey(weekKey)
+          && isOwner(userId)
+          && isValidWeeklyReview(incoming(), userId, weekKey)
+          && incoming().ownerId == existing().ownerId
+          && incoming().weekKey == existing().weekKey
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['biggestDifficulties', 'reasons', 'handled', 'biggestAchievements', 'mistakes', 'lessonsLearned', 'improvements', 'nextWeekPriorities', 'notes', 'updatedAt']);
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidWeekKey(weekKey) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /tomorrowPlans/{dateKey} {
+        allow get: if isValidId(userId) && isValidDateKey(dateKey) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'dateKey', 'tasks', 'notes', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'dateKey', 'tasks', 'notes', 'updatedAt'])
+          && isValidTomorrowPlan(incoming(), userId, dateKey)
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidDateKey(dateKey)
+          && isOwner(userId)
+          && isValidTomorrowPlan(incoming(), userId, dateKey)
+          && incoming().ownerId == existing().ownerId
+          && incoming().dateKey == existing().dateKey
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['tasks', 'notes', 'updatedAt']);
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidDateKey(dateKey) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /notes/{noteId} {
+        allow get: if isValidId(userId) && isValidId(noteId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(noteId)
+          && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'noteId', 'title', 'content', 'category', 'pillar', 'dateKey', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'noteId', 'title', 'content', 'category', 'pillar', 'dateKey', 'createdAt', 'updatedAt'])
+          && isValidNote(incoming(), userId, noteId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(noteId)
+          && isOwner(userId)
+          && isValidNote(incoming(), userId, noteId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().noteId == existing().noteId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'category', 'pillar', 'dateKey', 'updatedAt']);
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(noteId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /habits/{habitId} {
+        allow get: if isValidId(userId) && isValidId(habitId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(habitId)
+          && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'habitId', 'titleAr', 'titleEn', 'description', 'pillar', 'targetPerWeek', 'archived', 'createdAt', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'habitId', 'titleAr', 'titleEn', 'description', 'pillar', 'targetPerWeek', 'archived', 'createdAt', 'updatedAt'])
+          && isValidHabit(incoming(), userId, habitId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(habitId)
+          && isOwner(userId)
+          && isValidHabit(incoming(), userId, habitId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().habitId == existing().habitId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['titleAr', 'titleEn', 'description', 'pillar', 'targetPerWeek', 'archived', 'updatedAt']);
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(habitId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /pillarNotes/{pillarId} {
+        allow get: if isValidId(userId) && isValidPillar(pillarId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidPillar(pillarId)
+          && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'pillarId', 'notes', 'goals', 'updatedAt'])
+          && incoming().keys().hasOnly(['ownerId', 'pillarId', 'notes', 'goals', 'updatedAt'])
+          && isValidPillarNote(incoming(), userId, pillarId)
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidPillar(pillarId)
+          && isOwner(userId)
+          && isValidPillarNote(incoming(), userId, pillarId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().pillarId == existing().pillarId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'goals', 'updatedAt']);
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidPillar(pillarId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

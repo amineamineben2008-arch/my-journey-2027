@@ -1,0 +1,6 @@
+{
+  "name": "MY JOURNEY 2027",
+  "description": "A bilingual Arabic/English personal life management, weekly routine, habit tracking, reflection, and discipline system for 2027.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
